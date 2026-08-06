@@ -165,16 +165,30 @@ Actualmente se usa de forma ligera (estructura lista para integrar backend y ló
 
 Requisitos:
 
-- Node >= 18 y Corepack disponible.
-- El workspace declara `pnpm@9.0.0`; utiliza esa versión y no regeneres el lockfile con otra.
+- Node `18.19.1`, fijado en `.nvmrc`; `package.json` admite únicamente ese tramo de Node 18.
+- Este pin de Node 18 mantiene reproducibilidad temporal, pero la versión está fuera de soporte. La migración a un LTS soportado debe abordarse y validarse en una intervención separada.
+- pnpm `9.0.0` mediante Corepack. Turbo `2.6.1` y TypeScript `5.9.3` también están fijados exactamente.
 
 Instalación:
 
 ```bash
+nvm use
 corepack enable
 corepack prepare pnpm@9.0.0 --activate
+node --version
+pnpm --version
 cp apps/web/.env.example apps/web/.env.local
 pnpm install --frozen-lockfile
+```
+
+Si el ejecutable de Corepack no está expuesto en `PATH`, utiliza mediante Node la copia de pnpm gestionada por la caché de Corepack. No instales pnpm mediante `apt` ni mantengas una instalación global paralela.
+
+Comprueba las versiones compartidas del toolchain con:
+
+```bash
+pnpm exec turbo --version
+pnpm --filter web exec tsc --version
+pnpm --filter mobile exec tsc --version
 ```
 
 La web utiliza `NEXT_PUBLIC_API_BASE_URL` para localizar el backend. Al ser una variable `NEXT_PUBLIC_*`, su valor se incluye en el bundle del navegador; configura una URL local en `.env.local` y no versiones archivos de entorno reales. El inventario sanitizado se mantiene en `apps/web/.env.example`.
