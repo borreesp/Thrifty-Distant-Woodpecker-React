@@ -145,8 +145,7 @@ Secciones:
 
 ## 4. Aplicación mobile (Expo)
 
-La app mobile vive en `apps/mobile` y utiliza Expo Router + NativeWind.  
-Rutas equivalentes a la web (Dashboard, Auth, Profile, Workouts, Progress, Milestones, Gear) con UI adaptada a móvil utilizando los componentes `@thrifty/ui` en sus variantes `.native.tsx`.
+La app mobile vive en `apps/mobile` y utiliza Expo Router + NativeWind. Se conserva como prototipo y queda fuera del alcance del primer release, cuya superficie prioritaria es la aplicación web. No está preparada para producción o release ni debe considerarse funcionalmente equivalente a web. Su lint actual pasa, pero la cobertura de integración y validación todavía es limitada.
 
 Arranque:
 
@@ -166,13 +165,19 @@ Actualmente se usa de forma ligera (estructura lista para integrar backend y ló
 
 Requisitos:
 
-- Node >= 18, pnpm instalado.
+- Node >= 18 y Corepack disponible.
+- El workspace declara `pnpm@9.0.0`; utiliza esa versión y no regeneres el lockfile con otra.
 
 Instalación:
 
 ```bash
-pnpm install
+corepack enable
+corepack prepare pnpm@9.0.0 --activate
+cp apps/web/.env.example apps/web/.env.local
+pnpm install --frozen-lockfile
 ```
+
+La web utiliza `NEXT_PUBLIC_API_BASE_URL` para localizar el backend. Al ser una variable `NEXT_PUBLIC_*`, su valor se incluye en el bundle del navegador; configura una URL local en `.env.local` y no versiones archivos de entorno reales. El inventario sanitizado se mantiene en `apps/web/.env.example`.
 
 Desarrollo:
 
@@ -194,9 +199,15 @@ pnpm build
 pnpm lint
 ```
 
+### Estado de validación local
+
+- `pnpm install --frozen-lockfile`: correcto.
+- Web lint: correcto, con seis warnings conocidos.
+- Web type-check: correcto.
+- Mobile lint: correcto, con la cobertura limitada propia del prototipo.
+- Web build: actualmente puede fallar en entornos sin acceso a `fonts.googleapis.com` porque Next.js intenta descargar Manrope. Esta dependencia de build queda pendiente de resolver; el uso de fuentes locales está fuera del alcance de esta limpieza. Este fallo no implica un fallo de lint o type-check.
+
 ---
 
 Este README resume la arquitectura, las pantallas y los gráficos clave de la aplicación para facilitar futuras iteraciones de producto y la integración de backend.
-
-
 
