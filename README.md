@@ -205,9 +205,8 @@ pnpm lint
 - Web lint: correcto, con seis warnings conocidos.
 - Web type-check: correcto.
 - Mobile lint: correcto, con la cobertura limitada propia del prototipo.
-- Web build: actualmente puede fallar en entornos sin acceso a `fonts.googleapis.com` porque Next.js intenta descargar Manrope. Esta dependencia de build queda pendiente de resolver; el uso de fuentes locales está fuera del alcance de esta limpieza. Este fallo no implica un fallo de lint o type-check.
+- Web build: correcto. La compilación ya no depende de Google Fonts; utiliza `Inter` cuando está disponible y una pila de fuentes sans-serif del sistema como fallback.
 
 ---
 
 Este README resume la arquitectura, las pantallas y los gráficos clave de la aplicación para facilitar futuras iteraciones de producto y la integración de backend.
-
