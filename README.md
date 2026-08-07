@@ -189,6 +189,7 @@ Comprueba las versiones compartidas del toolchain con:
 pnpm exec turbo --version
 pnpm --filter web exec tsc --version
 pnpm --filter mobile exec tsc --version
+pnpm --filter @thrifty/ui exec tsc --version
 ```
 
 La web utiliza `NEXT_PUBLIC_API_BASE_URL` para localizar el backend. Al ser una variable `NEXT_PUBLIC_*`, su valor se incluye en el bundle del navegador; configura una URL local en `.env.local` y no versiones archivos de entorno reales. El inventario sanitizado se mantiene en `apps/web/.env.example`.
@@ -211,6 +212,9 @@ Build y lint:
 ```bash
 pnpm build
 pnpm lint
+pnpm turbo typecheck
+pnpm --filter mobile typecheck
+pnpm --filter @thrifty/ui typecheck
 ```
 
 ### Estado de validación local
@@ -218,8 +222,12 @@ pnpm lint
 - `pnpm install --frozen-lockfile`: correcto.
 - Web lint: correcto, con seis warnings conocidos.
 - Web type-check: correcto.
-- Mobile lint: correcto, con la cobertura limitada propia del prototipo.
+- Mobile lint y type-check: correctos, con la cobertura limitada propia del prototipo.
+- UI type-check: correcto para sus componentes web y nativos.
+- Turbo type-check: correcto para web, mobile y UI.
 - Web build: correcto. La compilación ya no depende de Google Fonts; utiliza `Inter` cuando está disponible y una pila de fuentes sans-serif del sistema como fallback.
+
+El type-check verde de mobile reduce deuda técnica, pero no cambia su condición de prototipo fuera del primer release ni implica que esté preparado para producción.
 
 ---
 

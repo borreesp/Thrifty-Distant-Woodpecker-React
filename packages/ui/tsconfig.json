@@ -1,13 +1,8 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "composite": true,
-    "declaration": true,
-    "declarationDir": "dist",
-    "emitDeclarationOnly": false,
     "jsx": "react-jsx",
-    "rootDir": "src",
-    "outDir": "dist"
+    "types": ["react", "react-dom", "nativewind/types"]
   },
   "include": ["src"]
 }

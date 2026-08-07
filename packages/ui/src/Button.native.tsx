@@ -37,7 +37,9 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {typeof children === "string" || label ? (
-        <Text className="text-white font-semibold">{label ?? children}</Text>
+        <Text className="text-white font-semibold">
+          {label ?? (typeof children === "string" ? children : null)}
+        </Text>
       ) : (
         children
       )}

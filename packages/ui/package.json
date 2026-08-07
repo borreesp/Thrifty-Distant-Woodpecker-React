@@ -6,17 +6,28 @@
   "react-native": "src/index.native.ts",
   "types": "src/index.ts",
   "sideEffects": false,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "@thrifty/utils": "workspace:*"
   },
   "peerDependencies": {
+    "expo-router": "3.5.24",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-native": ">=0.73.0 || *"
   },
+  "peerDependenciesMeta": {
+    "expo-router": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/react": "^18.2.79",
     "@types/react-dom": "^18.2.79",
+    "expo-router": "3.5.24",
+    "nativewind": "4.2.1",
     "typescript": "5.9.3"
   }
 }
