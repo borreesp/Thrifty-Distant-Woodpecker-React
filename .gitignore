@@ -1,10 +1,16 @@
 node_modules/
+
+# Local environment files (examples stay versioned)
 .env
+.env.*
+!.env.example
+!**/.env.example
 
 # Next.js build output
 .next/
 .next-dev/
 .turbo/
+*.tsbuildinfo
 
 # Monorepo / packages build output
 dist/
@@ -17,3 +23,11 @@ build/
 # Misc
 *.log
 coverage/
+
+# Editor and manual backup residues
+*.bak
+*.backup
+*.orig
+*.old
+*.copy
+/apps/web/app/page_fixed.tsx

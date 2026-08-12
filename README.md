@@ -145,8 +145,7 @@ Secciones:
 
 ## 4. Aplicación mobile (Expo)
 
-La app mobile vive en `apps/mobile` y utiliza Expo Router + NativeWind.  
-Rutas equivalentes a la web (Dashboard, Auth, Profile, Workouts, Progress, Milestones, Gear) con UI adaptada a móvil utilizando los componentes `@thrifty/ui` en sus variantes `.native.tsx`.
+La app mobile vive en `apps/mobile` y utiliza Expo Router + NativeWind. Se conserva como prototipo y queda fuera del alcance del primer release, cuya superficie prioritaria es la aplicación web. No está preparada para producción o release ni debe considerarse funcionalmente equivalente a web. Su lint actual pasa, pero la cobertura de integración y validación todavía es limitada.
 
 Arranque:
 
@@ -166,13 +165,34 @@ Actualmente se usa de forma ligera (estructura lista para integrar backend y ló
 
 Requisitos:
 
-- Node >= 18, pnpm instalado.
+- Node `18.19.1`, fijado en `.nvmrc`; `package.json` admite únicamente ese tramo de Node 18.
+- Este pin de Node 18 mantiene reproducibilidad temporal, pero la versión está fuera de soporte. La migración a un LTS soportado debe abordarse y validarse en una intervención separada.
+- pnpm `9.0.0` mediante Corepack. Turbo `2.6.1` y TypeScript `5.9.3` también están fijados exactamente.
 
 Instalación:
 
 ```bash
-pnpm install
+nvm use
+corepack enable
+corepack prepare pnpm@9.0.0 --activate
+node --version
+pnpm --version
+cp apps/web/.env.example apps/web/.env.local
+pnpm install --frozen-lockfile
 ```
+
+Si el ejecutable de Corepack no está expuesto en `PATH`, utiliza mediante Node la copia de pnpm gestionada por la caché de Corepack. No instales pnpm mediante `apt` ni mantengas una instalación global paralela.
+
+Comprueba las versiones compartidas del toolchain con:
+
+```bash
+pnpm exec turbo --version
+pnpm --filter web exec tsc --version
+pnpm --filter mobile exec tsc --version
+pnpm --filter @thrifty/ui exec tsc --version
+```
+
+La web utiliza `NEXT_PUBLIC_API_BASE_URL` para localizar el backend. Al ser una variable `NEXT_PUBLIC_*`, su valor se incluye en el bundle del navegador; configura una URL local en `.env.local` y no versiones archivos de entorno reales. El inventario sanitizado se mantiene en `apps/web/.env.example`.
 
 Desarrollo:
 
@@ -192,11 +212,48 @@ Build y lint:
 ```bash
 pnpm build
 pnpm lint
+pnpm turbo typecheck
+pnpm --filter mobile typecheck
+pnpm --filter @thrifty/ui typecheck
 ```
+
+### Estado de validación local
+
+- `pnpm install --frozen-lockfile`: correcto.
+- Web lint: correcto, con seis warnings conocidos.
+- Web type-check: correcto.
+- Mobile lint y type-check: correctos, con la cobertura limitada propia del prototipo.
+- UI type-check: correcto para sus componentes web y nativos.
+- Turbo type-check: correcto para web, mobile y UI.
+- Web build: correcto. La compilación ya no depende de Google Fonts; utiliza `Inter` cuando está disponible y una pila de fuentes sans-serif del sistema como fallback.
+
+El type-check verde de mobile reduce deuda técnica, pero no cambia su condición de prototipo fuera del primer release ni implica que esté preparado para producción.
+
+## 7. CI del frontend
+
+El workflow `.github/workflows/ci.yml` se ejecuta en cada pull request, en los pushes a `main` y manualmente mediante `workflow_dispatch`. Publica tres checks independientes:
+
+- `frontend-quality`: instala con el lockfile congelado, verifica Node `18.19.1`, pnpm `9.0.0`, Turbo `2.6.1` y TypeScript `5.9.3`, y ejecuta lint de web/mobile y type-check de web/mobile/UI.
+- `web-build`: genera el build de producción de Next.js con una URL de API sintética, sin levantar el backend.
+- `frontend-hygiene`: rechaza entornos reales, artefactos generados, backups y otros residuos versionados, y comprueba las fuentes canónicas del toolchain.
+
+Los comandos locales equivalentes son:
+
+```bash
+corepack enable
+corepack prepare pnpm@9.0.0 --activate
+pnpm install --frozen-lockfile
+pnpm turbo lint --force
+pnpm turbo typecheck --force
+NEXT_TELEMETRY_DISABLED=1 \
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 \
+pnpm --filter web build
+```
+
+Node `18.19.1` continúa siendo un pin temporal fuera de soporte y debe migrarse posteriormente a un LTS soportado. Mobile mantiene lint y type-check en CI, pero sigue siendo un prototipo fuera del primer release; este workflow no ejecuta builds nativos, Expo/EAS, servidores ni despliegues.
+
+Como acción posterior, los checks `frontend-quality`, `web-build` y `frontend-hygiene` deben configurarse como obligatorios para proteger `main`; este repositorio todavía no presupone que esa branch protection esté activa.
 
 ---
 
 Este README resume la arquitectura, las pantallas y los gráficos clave de la aplicación para facilitar futuras iteraciones de producto y la integración de backend.
-
-
-

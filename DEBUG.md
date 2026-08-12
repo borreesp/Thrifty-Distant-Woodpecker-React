@@ -20,7 +20,7 @@
 - `apps/web/components/ui/HexMetricCard.tsx`
 - `apps/web/components/ui/SkillTree.tsx`
 - `apps/web/components/ui/TimelineWeek.tsx`
-- `apps/web/components/ui/WorkoutCardAdvanced.tsx` (solo aparece en `page.tsx.bak`)
+- `apps/web/components/ui/WorkoutCardAdvanced.tsx` (sin consumidor activo observado en la aplicación)
 - `apps/web/components/wod/DataVisualZone.tsx`
 - `apps/web/components/wod/PersonalTrackPanel.tsx`
 - `apps/web/components/wod/TacticalInsightsPanel.tsx`
