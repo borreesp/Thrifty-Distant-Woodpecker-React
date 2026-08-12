@@ -1,0 +1,191 @@
+name: Frontend CI
+
+"on":
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  frontend-quality:
+    name: frontend-quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          check-latest: false
+
+      - name: Enable the workspace pnpm version
+        run: |
+          corepack enable
+          corepack prepare "$(node -p "require('./package.json').packageManager")" --activate
+
+      - name: Install frozen dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          git diff --exit-code -- pnpm-lock.yaml
+
+      - name: Verify toolchain versions
+        run: |
+          expected_node="v$(tr -d '[:space:]' < .nvmrc)"
+          actual_node="$(node --version)"
+          test "$actual_node" = "$expected_node"
+
+          expected_package_manager="$(node -p "require('./package.json').packageManager")"
+          actual_pnpm="$(pnpm --version)"
+          test "pnpm@$actual_pnpm" = "$expected_package_manager"
+
+          expected_turbo="$(node -p "require('./package.json').devDependencies.turbo")"
+          actual_turbo="$(pnpm exec turbo --version)"
+          test "$actual_turbo" = "$expected_turbo"
+
+          expected_typescript="$(node -p "require('./package.json').devDependencies.typescript")"
+          for workspace in web mobile @thrifty/ui; do
+            actual_typescript="$(pnpm --filter "$workspace" exec tsc --version)"
+            test "$actual_typescript" = "Version $expected_typescript"
+          done
+
+          printf 'Node %s\npnpm %s\nTurbo %s\nTypeScript %s\n' \
+            "$actual_node" "$actual_pnpm" "$actual_turbo" "$expected_typescript"
+
+      - name: Lint web and mobile
+        run: pnpm turbo lint --force
+
+      - name: Type-check web, mobile, and UI
+        run: pnpm turbo typecheck --force
+
+      - name: Verify clean working tree
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+
+  web-build:
+    name: web-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          check-latest: false
+
+      - name: Enable the workspace pnpm version
+        run: |
+          corepack enable
+          corepack prepare "$(node -p "require('./package.json').packageManager")" --activate
+
+      - name: Install frozen dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          git diff --exit-code -- pnpm-lock.yaml
+
+      - name: Build web production bundle
+        run: pnpm --filter web build
+
+      - name: Verify clean working tree
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+
+  frontend-hygiene:
+    name: frontend-hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Reject tracked local and generated artifacts
+        run: |
+          violations=()
+
+          while IFS= read -r -d '' path; do
+            basename="${path##*/}"
+            forbidden=false
+
+            case "$basename" in
+              .env|.env.local|.env.production|.env.development|.env.test|.env.*.local|\
+              *.tsbuildinfo|*.log|*.log.*|\
+              *.bak|*.backup|*.orig|*.old|*.copy|\
+              cookies.json|cookies.txt|cookies.sqlite|*.cookies|*.cookie|\
+              devices.json|device.json|device-metadata.*|\
+              page_fixed.tsx)
+                forbidden=true
+                ;;
+            esac
+
+            case "/$path/" in
+              */.turbo/*|*/.expo/*|*/.expo-shared/*|*/.next/*|\
+              */coverage/*|*/dist/*|*/build/*|*/logs/*)
+                forbidden=true
+                ;;
+            esac
+
+            if [[ "$forbidden" == true ]]; then
+              violations+=("$path")
+            fi
+          done < <(git ls-files -z)
+
+          if (( ${#violations[@]} > 0 )); then
+            printf '%s\n' "${violations[@]}"
+            exit 1
+          fi
+
+      - name: Verify reproducible configuration
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = json.loads(Path("package.json").read_text())
+          node_version = Path(".nvmrc").read_text().strip()
+
+          assert node_version == "18.19.1"
+          assert root["engines"]["node"] == ">=18.19.1 <19"
+          assert root["engines"]["pnpm"] == "9.0.0"
+          assert root["packageManager"] == "pnpm@9.0.0"
+          assert root["devDependencies"]["turbo"] == "2.6.1"
+          assert root["devDependencies"]["typescript"] == "5.9.3"
+
+          for manifest_path in (
+              "apps/web/package.json",
+              "apps/mobile/package.json",
+              "packages/ui/package.json",
+          ):
+              manifest = json.loads(Path(manifest_path).read_text())
+              assert manifest["devDependencies"]["typescript"] == "5.9.3"
+          PY
+
+      - name: Verify clean working tree
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"

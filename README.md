@@ -229,6 +229,31 @@ pnpm --filter @thrifty/ui typecheck
 
 El type-check verde de mobile reduce deuda técnica, pero no cambia su condición de prototipo fuera del primer release ni implica que esté preparado para producción.
 
+## 7. CI del frontend
+
+El workflow `.github/workflows/ci.yml` se ejecuta en cada pull request, en los pushes a `main` y manualmente mediante `workflow_dispatch`. Publica tres checks independientes:
+
+- `frontend-quality`: instala con el lockfile congelado, verifica Node `18.19.1`, pnpm `9.0.0`, Turbo `2.6.1` y TypeScript `5.9.3`, y ejecuta lint de web/mobile y type-check de web/mobile/UI.
+- `web-build`: genera el build de producción de Next.js con una URL de API sintética, sin levantar el backend.
+- `frontend-hygiene`: rechaza entornos reales, artefactos generados, backups y otros residuos versionados, y comprueba las fuentes canónicas del toolchain.
+
+Los comandos locales equivalentes son:
+
+```bash
+corepack enable
+corepack prepare pnpm@9.0.0 --activate
+pnpm install --frozen-lockfile
+pnpm turbo lint --force
+pnpm turbo typecheck --force
+NEXT_TELEMETRY_DISABLED=1 \
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 \
+pnpm --filter web build
+```
+
+Node `18.19.1` continúa siendo un pin temporal fuera de soporte y debe migrarse posteriormente a un LTS soportado. Mobile mantiene lint y type-check en CI, pero sigue siendo un prototipo fuera del primer release; este workflow no ejecuta builds nativos, Expo/EAS, servidores ni despliegues.
+
+Como acción posterior, los checks `frontend-quality`, `web-build` y `frontend-hygiene` deben configurarse como obligatorios para proteger `main`; este repositorio todavía no presupone que esa branch protection esté activa.
+
 ---
 
 Este README resume la arquitectura, las pantallas y los gráficos clave de la aplicación para facilitar futuras iteraciones de producto y la integración de backend.
